@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WOLFLIX: Moana Homework</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        moana: {
+                            sand: '#fef08a',       
+                            sandDark: '#ca8a04',   
+                            ocean: '#0284c7',      
+                            deep: '#0f172a',       
+                            magic: '#34d399',
+                            coral: '#f43f5e'
+                        }
+                    },
+                    fontFamily: {
+                        tribal: ['"Baloo 2"', 'cursive'],
+                        base: ['Nunito', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #e0f2fe;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Nunito', sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            background-image: radial-gradient(#bae6fd 2px, transparent 2px);
+            background-size: 30px 30px;
+        }
+
+        /* Mobile Container Simulation */
+        #mobile-container {
+            width: 100%;
+            max-width: 400px;
+            height: 100dvh;
+            max-height: 850px;
+            background-color: #0284c7;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 50px rgba(2, 132, 199, 0.4);
+        }
+
+        @media (min-width: 480px) {
+            #mobile-container {
+                height: 90vh;
+                border-radius: 2rem;
+                border: 8px solid #0f172a;
+            }
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Screen Transitions */
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column;
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            transform: translateX(100%);
+            transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 10;
+        }
+        .screen.active { transform: translateX(0); z-index: 20; }
+        .screen.previous { transform: translateX(-100%); z-index: 10; }
+
+        /* Option Buttons */
+        .option-btn {
+            background-color: rgba(255, 255, 255, 0.95);
+            border: 3px solid #7dd3fc;
+            color: #0f172a;
+            font-weight: 800;
+            border-radius: 1rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            transition: all 0.2s ease;
+        }
+        .option-btn:active { transform: translateY(2px); box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .option-btn.selected {
+            border-color: #0284c7;
+            background-color: #e0f2fe;
+            transform: translateY(2px);
+            box-shadow: inset 0 0 10px rgba(2, 132, 199, 0.1);
+        }
+        .option-btn.correct {
+            border-color: #10b981;
+            background-color: #d1fae5;
+            color: #064e3b;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+        }
+        .option-btn.wrong {
+            border-color: #f43f5e;
+            background-color: #ffe4e6;
+            color: #881337;
+            opacity: 0.8;
+        }
+
+        /* Custom Action Button */
+        .voyage-btn {
+            background-color: #fef08a; /* moana-sand */
+            color: #451a03;
+            border: 3px solid #ca8a04;
+            box-shadow: 0 6px 0px #b45309;
+            border-radius: 1rem;
+            font-family: 'Baloo 2', cursive;
+            font-size: 1.5rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-weight: 800;
+            transition: all 0.15s ease;
+            cursor: pointer;
+        }
+        .voyage-btn:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0px #b45309;
+        }
+        .voyage-btn:disabled {
+            background-color: #94a3b8;
+            color: #e2e8f0;
+            border-color: #475569;
+            box-shadow: 0 6px 0px #334155;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Progress Bar */
+        .progress-track { background-color: rgba(255,255,255,0.2); }
+        .progress-fill { background-color: #fef08a; transition: width 0.4s ease; box-shadow: 0 0 10px #fef08a; }
+
+        /* Ocean Wave Decoration */
+        .ocean-deco {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 120px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 320'%3E%3Cpath fill='%23ffffff' fill-opacity='0.1' d='M0,160L60,170.7C120,181,240,203,360,192C480,181,600,139,720,133.3C840,128,960,160,1080,170.7C1200,181,1320,171,1380,165.3L1440,160L1440,320L1380,320C1320,320,1200,320,1080,320C960,320,840,320,720,320C600,320,480,320,360,320C240,320,120,320,60,320L0,320Z'%3E%3C/path%3E%3C/svg%3E");
+            background-size: cover; pointer-events: none; z-index: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- DEVICE CONTAINER -->
+    <div id="mobile-container">
+
+        <!-- STATUS BAR -->
+        <div class="h-8 bg-moana-deep text-white flex justify-between items-center px-4 text-xs font-bold z-50 shrink-0 uppercase tracking-widest">
+            <span id="clock">12:00</span>
+            <div class="flex gap-2 items-center text-moana-sand">
+                <span>WAYFINDER OS</span>
+                <span>🐚 100%</span>
+            </div>
+        </div>
+
+        <!-- SCREEN 1: LOGIN -->
+        <div id="screen-login" class="screen active flex items-center justify-center p-6 text-center relative">
+            <div class="ocean-deco"></div>
+            <div class="z-10 w-full flex flex-col items-center">
+                <div class="w-32 h-32 bg-white/20 backdrop-blur-md border-4 border-moana-sand rounded-full flex items-center justify-center mb-8 shadow-[0_0_30px_rgba(254,240,138,0.3)]">
+                    <span class="text-6xl drop-shadow-md">⛵</span>
+                </div>
+                
+                <h2 class="font-bold text-sm tracking-widest text-moana-sand mb-2 uppercase bg-black/20 px-3 py-1 rounded-full border border-white/20">Assessment</h2>
+                <h1 class="font-tribal text-6xl tracking-widest mb-4 text-white uppercase drop-shadow-lg">Moana</h1>
+                <p class="font-base text-lg font-bold text-white mb-12 leading-relaxed bg-black/10 p-4 rounded-xl border border-white/20 backdrop-blur-sm">
+                    "Prove you are ready to cross the reef. Complete your final Wayfinder test."
+                </p>
+
+                <button onclick="startQuiz()" class="w-full voyage-btn py-4">
+                    START VOYAGE
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 2: QUIZ -->
+        <div id="screen-quiz" class="screen flex flex-col bg-white">
+            <div class="ocean-deco opacity-30"></div>
+            <!-- Header -->
+            <header class="bg-moana-deep border-b border-moana-sand p-4 shrink-0 flex items-center justify-between z-20">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🐚</span>
+                    <span class="font-tribal text-white uppercase tracking-widest text-xl mt-1" id="q-category">VOCABULARY</span>
+                </div>
+                <span class="font-black text-moana-deep text-lg bg-moana-sand px-3 py-1 rounded-lg" id="q-counter">1/15</span>
+            </header>
+
+            <!-- Progress Bar -->
+            <div class="w-full h-2 progress-track shrink-0 z-20">
+                <div id="progress-bar" class="h-full progress-fill" style="width: 0%;"></div>
+            </div>
+
+            <!-- Scrollable Content Area -->
+            <div class="flex-1 overflow-y-auto no-scrollbar p-6 flex flex-col z-20">
+                
+                <!-- Question Text -->
+                <h2 id="q-text" class="text-2xl font-black text-white mb-8 leading-snug bg-moana-deep/40 backdrop-blur-md p-6 border-2 border-white/30 rounded-2xl shadow-lg">
+                    Question goes here?
+                </h2>
+
+                <!-- Options Grid -->
+                <div id="options-container" class="flex flex-col gap-4 mb-8">
+                    <!-- Options injected via JS -->
+                </div>
+
+                <!-- Spacer -->
+                <div class="flex-1"></div>
+
+                <!-- Feedback Area -->
+                <div id="feedback-area" class="hidden mb-6 p-5 rounded-xl font-bold text-lg border-2 text-center uppercase tracking-widest bg-white shadow-xl">
+                    Feedback goes here
+                </div>
+
+            </div>
+
+            <!-- Bottom Action Bar -->
+            <div class="p-4 bg-moana-deep/80 backdrop-blur-md border-t border-white/20 shrink-0 z-20">
+                <button id="btn-next" onclick="handleNext()" disabled class="w-full voyage-btn py-4">
+                    CONFIRM ANSWER
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 3: RESULTS -->
+        <div id="screen-results" class="screen flex flex-col bg-moana-deep">
+            <header class="bg-black/50 text-white p-4 shrink-0 text-center border-b border-white/10 z-10">
+                <span class="font-black uppercase tracking-widest text-sm text-moana-sand">JOURNEY'S END</span>
+            </header>
+
+            <div class="flex-1 flex flex-col items-center justify-center p-8 text-center z-10">
+                <div id="result-icon" class="text-8xl mb-6 bg-moana-ocean w-36 h-36 flex items-center justify-center rounded-full border-4 border-moana-sand shadow-[0_0_30px_rgba(254,240,138,0.3)]">🌊</div>
+                
+                <div class="bg-white/10 backdrop-blur-md w-full p-8 border border-white/20 rounded-3xl shadow-2xl mb-8 relative">
+                    <h1 id="result-title" class="text-4xl font-tribal text-moana-sand mb-2 tracking-wider">Master Wayfinder</h1>
+                    <p id="result-subtitle" class="text-lg font-bold text-gray-300 mb-6 border-b border-white/20 pb-4">Score: <span id="final-score" class="text-white font-black text-3xl">15</span> / 15</p>
+                    
+                    <p id="result-msg" class="font-bold text-lg text-white leading-relaxed italic">
+                        "The ocean chose you!"
+                    </p>
+                </div>
+
+                <button onclick="restartApp()" class="w-full voyage-btn py-4">
+                    NEW VOYAGE
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- 1. Clock Update ---
+        function updateClock() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('clock').innerText = timeString;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // --- 2. Questions Database (15 Questions - A2/B1 Level) ---
+        const questions = [
+            // VOCABULARY
+            {
+                category: "Vocabulary",
+                question: "What is a 'reef'?",
+                options: [
+                    "A type of boat.",
+                    "A line of rocks or coral in the ocean.",
+                    "A magical weapon."
+                ],
+                correctIndex: 1,
+                explanation: "A reef is a barrier of rocks or coral in the sea."
+            },
+            {
+                category: "Vocabulary",
+                question: "The line where the earth or sea meets the sky is called the...",
+                options: ["Horizon", "Shore", "Voyage"],
+                correctIndex: 0,
+                explanation: "Moana wants to go beyond the horizon."
+            },
+            {
+                category: "Vocabulary",
+                question: "What does 'voyage' mean?",
+                options: [
+                    "A short walk on the beach.",
+                    "A long journey involving travel by sea.",
+                    "A traditional dance."
+                ],
+                correctIndex: 1,
+                explanation: "A voyage is a long and epic sea journey."
+            },
+            {
+                category: "Vocabulary",
+                question: "A person in your family from the past is your...",
+                options: ["Chief", "Ancestor", "Demigod"],
+                correctIndex: 1,
+                explanation: "Ancestors are the people in your family who lived before you."
+            },
+            {
+                category: "Vocabulary",
+                question: "In the story, Lalotai is known as the Realm of...",
+                options: ["Gods", "Monsters", "Humans"],
+                correctIndex: 1,
+                explanation: "Lalotai is the dangerous Realm of Monsters."
+            },
+            // GERUNDS AS SUBJECTS
+            {
+                category: "Gerunds",
+                question: "Complete the sentence: '___ is in our blood.'",
+                options: ["Navigate", "Navigating", "Navigated"],
+                correctIndex: 1,
+                explanation: "We use the -ING form (Gerund) when the action is the subject of the sentence."
+            },
+            {
+                category: "Gerunds",
+                question: "Complete: '___ the island is my duty.'",
+                options: ["To protecting", "Protected", "Protecting"],
+                correctIndex: 2,
+                explanation: "Protecting acts as the subject (the concept of protecting)."
+            },
+            {
+                category: "Gerunds",
+                question: "Which sentence is grammatically correct?",
+                options: [
+                    "Sail the ocean is dangerous.",
+                    "Sailing the ocean is dangerous.",
+                    "Sails the ocean is dangerous."
+                ],
+                correctIndex: 1,
+                explanation: "We must use the Gerund (Sailing) as the subject."
+            },
+            {
+                category: "Gerunds",
+                question: "Complete: '___ new islands is important.'",
+                options: ["Finding", "Find", "Found"],
+                correctIndex: 0,
+                explanation: "Finding (the action of finding) is the subject."
+            },
+            {
+                category: "Gerunds",
+                question: "Complete: '___ the reef is forbidden.'",
+                options: ["Leave", "Leaves", "Leaving"],
+                correctIndex: 2,
+                explanation: "Leaving (the act of leaving) is the subject of the sentence."
+            },
+            // FIRST CONDITIONAL
+            {
+                category: "First Conditional",
+                question: "We use the First Conditional to talk about...",
+                options: [
+                    "Impossible past situations.",
+                    "Future possibilities and real plans.",
+                    "Things happening right now."
+                ],
+                correctIndex: 1,
+                explanation: "First Conditional is for real or highly possible future events."
+            },
+            {
+                category: "First Conditional",
+                question: "What is the correct structure of the First Conditional?",
+                options: [
+                    "If + Past Simple, would + Verb",
+                    "If + Present Continuous, are + Verb",
+                    "If + Present Simple, will + Verb"
+                ],
+                correctIndex: 2,
+                explanation: "Example: If I go, I will save them."
+            },
+            {
+                category: "First Conditional",
+                question: "Complete: 'If I find the heart, I ___ my people.'",
+                options: ["will save", "saved", "would save"],
+                correctIndex: 0,
+                explanation: "We use WILL + Base Verb for the result clause."
+            },
+            {
+                category: "First Conditional",
+                question: "Complete: 'If she ___ the reef, she will find Maui.'",
+                options: ["cross", "crosses", "will cross"],
+                correctIndex: 1,
+                explanation: "The 'If' clause uses Present Simple. 'She' takes 'crosses'."
+            },
+            {
+                category: "First Conditional",
+                question: "Complete: 'If we restore the heart, Te Fiti ___ the ocean.'",
+                options: ["healed", "would heal", "will heal"],
+                correctIndex: 2,
+                explanation: "The result of a possible future action uses 'will'."
+            }
+        ];
+
+        // --- 3. App State ---
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let hasAnswered = false;
+
+        // --- 4. Navigation Functions ---
+        function switchScreen(oldId, newId) {
+            document.getElementById(oldId).classList.replace('active', 'previous');
+            document.getElementById(newId).classList.remove('previous');
+            document.getElementById(newId).classList.add('active');
+        }
+
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            switchScreen('screen-login', 'screen-quiz');
+            loadQuestion();
+        }
+
+        function restartApp() {
+            switchScreen('screen-results', 'screen-login');
+        }
+
+        // --- 5. Quiz Logic ---
+        function loadQuestion() {
+            hasAnswered = false;
+            const q = questions[currentQuestionIndex];
+            
+            // Update UI
+            document.getElementById('q-counter').innerText = `${currentQuestionIndex + 1}/15`;
+            document.getElementById('q-category').innerText = q.category;
+            document.getElementById('q-text').innerText = q.question;
+            document.getElementById('progress-bar').style.width = `${((currentQuestionIndex) / 15) * 100}%`;
+            
+            // Render Options
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn text-left p-5 text-lg w-full';
+                btn.innerText = opt;
+                btn.onclick = () => selectOption(index, btn);
+                container.appendChild(btn);
+            });
+
+            // Reset Footer & Feedback
+            const nextBtn = document.getElementById('btn-next');
+            nextBtn.innerText = "CONFIRM ANSWER";
+            nextBtn.disabled = true;
+            
+            const fb = document.getElementById('feedback-area');
+            fb.classList.add('hidden');
+        }
+
+        let selectedIndex = null;
+        let selectedBtnEl = null;
+
+        function selectOption(index, btnEl) {
+            if(hasAnswered) return;
+
+            selectedIndex = index;
+            selectedBtnEl = btnEl;
+
+            // Remove selected class from all
+            document.querySelectorAll('.option-btn').forEach(b => {
+                b.classList.remove('selected');
+            });
+
+            // Add selected class to clicked
+            btnEl.classList.add('selected');
+
+            // Enable Confirm button
+            const nextBtn = document.getElementById('btn-next');
+            nextBtn.disabled = false;
+        }
+
+        function checkAnswer() {
+            hasAnswered = true;
+            const q = questions[currentQuestionIndex];
+            const isCorrect = (selectedIndex === q.correctIndex);
+            const fb = document.getElementById('feedback-area');
+            const nextBtn = document.getElementById('btn-next');
+
+            if(isCorrect) {
+                score++;
+                selectedBtnEl.classList.replace('selected', 'correct');
+                fb.classList.remove('hidden', 'text-moana-coral', 'border-moana-coral');
+                fb.classList.add('text-emerald-700', 'border-emerald-500');
+                fb.innerText = "✓ " + q.explanation;
+            } else {
+                selectedBtnEl.classList.replace('selected', 'wrong');
+                // Highlight correct one
+                const allBtns = document.querySelectorAll('.option-btn');
+                allBtns[q.correctIndex].classList.add('correct');
+                
+                fb.classList.remove('hidden', 'text-emerald-700', 'border-emerald-500');
+                fb.classList.add('text-moana-coral', 'border-moana-coral');
+                fb.innerText = "✗ " + q.explanation;
+            }
+
+            // Change button action to proceed
+            nextBtn.innerText = (currentQuestionIndex === 14) ? "FINISH VOYAGE" : "NEXT QUESTION";
+            nextBtn.onclick = handleNext;
+        }
+
+        function handleNext() {
+            if(currentQuestionIndex < 14) {
+                currentQuestionIndex++;
+                loadQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        function finishQuiz() {
+            document.getElementById('progress-bar').style.width = '100%';
+            setTimeout(() => {
+                switchScreen('screen-quiz', 'screen-results');
+                renderResults();
+            }, 400);
+        }
+
+        function renderResults() {
+            document.getElementById('final-score').innerText = score;
+            const icon = document.getElementById('result-icon');
+            const title = document.getElementById('result-title');
+            const msg = document.getElementById('result-msg');
+
+            if (score >= 13) {
+                icon.innerText = "🌊";
+                title.innerText = "Master Wayfinder";
+                title.classList.replace('text-gray-400', 'text-moana-sand');
+                title.classList.replace('text-moana-coral', 'text-moana-sand');
+                msg.innerText = "Amazing! You restored the heart of Te Fiti. The ocean chose you.";
+            } else if (score >= 8) {
+                icon.innerText = "🛶";
+                title.innerText = "Brave Voyager";
+                title.classList.replace('text-moana-sand', 'text-gray-300');
+                title.classList.replace('text-moana-coral', 'text-gray-300');
+                msg.innerText = "Good job! You crossed the reef, but there is still much to learn about navigation.";
+            } else {
+                icon.innerText = "🥥";
+                title.innerText = "Lost in the Reef";
+                title.classList.replace('text-moana-sand', 'text-moana-coral');
+                title.classList.replace('text-gray-300', 'text-moana-coral');
+                msg.innerText = "Oh no! The Kakamora stole your answers. Review the First Conditional and try again.";
+            }
+        }
+
+    </script>
+</body>
+</html>
